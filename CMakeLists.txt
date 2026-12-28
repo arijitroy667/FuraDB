@@ -7,24 +7,27 @@ project(
     LANGUAGES CXX
 )
 
-# C++ Standard
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Main executable
 add_executable(furadb
+
     src/main.cpp
+
     src/storage/disk_manager.cpp
+    src/storage/page.cpp
+
+    src/buffer/lru_replacer.cpp
+    src/buffer/buffer_pool_manager.cpp
+
 )
 
-# Include directories
 target_include_directories(furadb
     PRIVATE
         ${PROJECT_SOURCE_DIR}/include
 )
 
-# Compiler warnings
 target_compile_options(furadb
     PRIVATE
         -Wall
@@ -34,7 +37,6 @@ target_compile_options(furadb
         -Wshadow
 )
 
-# Testing
 include(CTest)
 
 if(BUILD_TESTING)

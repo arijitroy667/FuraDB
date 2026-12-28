@@ -1,75 +1,91 @@
 #include <iostream>
-#include <array>
 #include <cstring>
 
-#include "furadb/common/constants.h"
 #include "furadb/common/config.h"
 #include "furadb/storage/disk_manager.h"
+#include "furadb/buffer/buffer_pool_manager.h"
 
 int main() {
 
-    furadb::DatabaseConfig config;
-
-    std::cout << "============================\n";
-    std::cout << "       FuraDB ENGINE        \n";
-    std::cout << "============================\n";
-
     try {
+
+        furadb::DatabaseConfig config;
 
         furadb::DiskManager disk_manager(
             config.database_path + "/furadb.db"
         );
 
-        std::cout << "\nDatabase opened successfully.\n";
+        furadb::BufferPoolManager buffer_pool(
+            3,
+            &disk_manager
+        );
+
+        std::cout << "FuraDB Engine Started\n\n";
 
         // Allocate a new page.
-        furadb::PageId page_id = disk_manager.AllocatePage();
 
-        std::cout << "Allocated Page ID: "
+        furadb::PageId page_id;
+
+        furadb::Page* page =
+            buffer_pool.NewPage(&page_id);
+
+        if (page == nullptr) {
+            throw std::runtime_error(
+                "Failed to allocate buffer frame"
+            );
+        }
+
+        std::cout << "Allocated Page: "
                   << page_id << '\n';
 
-        // Prepare page data.
-        std::array<char, furadb::PAGE_SIZE> write_buffer{};
+        // Write data into the page.
 
-        const char* message = "Hello from furaDB!";
+        const char* message = "Hello from FuraDB!";
 
         std::memcpy(
-            write_buffer.data(),
+            page->GetData(),
             message,
             std::strlen(message) + 1
         );
 
-        // Write page to disk.
-        disk_manager.WritePage(
-            page_id,
-            write_buffer.data()
-        );
+        // Release page and mark dirty.
 
-        std::cout << "Page written successfully.\n";
+        buffer_pool.UnpinPage(page_id, true);
 
-        // Read page from disk.
-        std::array<char, furadb::PAGE_SIZE> read_buffer{};
+        std::cout << "Page modified successfully.\n";
 
-        disk_manager.ReadPage(
-            page_id,
-            read_buffer.data()
-        );
+        // Flush the page.
 
-        std::cout << "Data read from disk: "
-                  << read_buffer.data() << '\n';
+        buffer_pool.FlushPage(page_id);
 
-        // Synchronize changes.
+        std::cout << "Page flushed to disk.\n";
+
+        // Fetch the page again.
+
+        furadb::Page* fetched_page =
+            buffer_pool.FetchPage(page_id);
+
+        if (fetched_page == nullptr) {
+            throw std::runtime_error(
+                "Failed to fetch page"
+            );
+        }
+
+        std::cout << "Data retrieved: "
+                  << fetched_page->GetData() << '\n';
+
+        buffer_pool.UnpinPage(page_id, false);
+
+        buffer_pool.FlushAllPages();
+
         disk_manager.Sync();
 
-        std::cout << "Database synchronized.\n";
-
-        std::cout << "Total pages: "
-                  << disk_manager.GetNumPages() << '\n';
+        std::cout << "\nFuraDB completed successfully.\n";
 
     }
     catch (const std::exception& e) {
 
-        std::cerr << "furaDB Error: "
+        std::cerr << "Error: "
                   << e.what() << '\n';
 
         return 1;
