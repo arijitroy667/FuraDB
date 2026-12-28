@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(
-    ArizDB
+    FuraDB
     VERSION 0.1.0
     DESCRIPTION "A database management system built from scratch"
     LANGUAGES CXX
@@ -13,18 +13,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Main executable
-add_executable(arizdb
+add_executable(furadb
     src/main.cpp
 )
 
 # Include directories
-target_include_directories(arizdb
+target_include_directories(furadb
     PRIVATE
         ${PROJECT_SOURCE_DIR}/include
 )
 
 # Compiler warnings
-target_compile_options(arizdb
+target_compile_options(furadb
     PRIVATE
         -Wall
         -Wextra
