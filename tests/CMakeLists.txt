@@ -1,0 +1,6 @@
+add_executable(FuraDBBasicTest basic_test.cpp)
+target_include_directories(FuraDBBasicTest PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/../include"
+)
+
+add_test(NAME FuraDBBasicTest COMMAND FuraDBBasicTest)

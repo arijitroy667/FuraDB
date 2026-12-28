@@ -1,0 +1,25 @@
+# CMake build output
+/build/*
+!/build/.gitkeep
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Compiled files
+*.o
+*.obj
+*.so
+*.dll
+*.a
+*.lib
+*.exe
+
+# IDE files
+.vs/
+.vscode/
+*.user
+
+# OS files
+.DS_Store
+Thumbs.db
