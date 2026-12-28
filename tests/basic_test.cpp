@@ -1,6 +1,6 @@
-#include "arizdb/common/types.h"
+#include "furadb/common/types.h"
 
 int main() {
-    arizdb::PageId page_id = 1;
+    furadb::PageId page_id = 1;
     return page_id == 1 ? 0 : 1;
 }
