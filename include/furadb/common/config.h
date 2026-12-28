@@ -1,12 +1,22 @@
-#ifndef ARIZDB_COMMON_CONFIG_H
-#define ARIZDB_COMMON_CONFIG_H
+#pragma once
 
 #include <cstddef>
+#include <string>
 
-namespace arizdb {
+namespace furadb {
 
-inline constexpr std::size_t kDefaultPageSize = 4096;
+struct DatabaseConfig {
 
-} // namespace arizdb
+    std::string database_name = "furadb";
 
-#endif // ARIZDB_COMMON_CONFIG_H
+    std::string database_path = "./data";
+
+    std::size_t buffer_pool_size = 100;
+
+    std::size_t page_size = 4096;
+
+    bool enable_logging = true;
+
+};
+
+}

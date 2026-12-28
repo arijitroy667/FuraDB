@@ -1,14 +1,28 @@
-#ifndef ARIZDB_COMMON_TYPES_H
-#define ARIZDB_COMMON_TYPES_H
+#pragma once
 
 #include <cstdint>
 
-namespace arizdb {
+namespace furadb {
 
-using PageId = std::uint32_t;
-using FrameId = std::uint32_t;
-using TransactionId = std::uint64_t;
+// Database page identifier
+using PageId = uint32_t;
 
-} // namespace arizdb
+// Buffer pool frame identifier
+using FrameId = uint32_t;
 
-#endif // ARIZDB_COMMON_TYPES_H
+// Log Sequence Number
+using LSN = uint64_t;
+
+// Transaction identifier
+using TransactionId = uint64_t;
+
+// Table identifier
+using TableId = uint32_t;
+
+// Index identifier
+using IndexId = uint32_t;
+
+// Byte offset
+using Offset = uint16_t;
+
+}

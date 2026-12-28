@@ -1,12 +1,15 @@
-#ifndef ARIZDB_COMMON_CONSTANTS_H
-#define ARIZDB_COMMON_CONSTANTS_H
+#pragma once
 
 #include <cstddef>
 
-namespace arizdb {
+namespace furadb {
 
-inline constexpr std::size_t kInvalidPageId = static_cast<std::size_t>(-1);
+constexpr std::size_t PAGE_SIZE = 4096;
 
-} // namespace arizdb
+constexpr std::size_t MAX_DATABASE_NAME_LENGTH = 64;
 
-#endif // ARIZDB_COMMON_CONSTANTS_H
+constexpr std::size_t MAX_TABLE_NAME_LENGTH = 64;
+
+constexpr std::size_t MAX_COLUMN_NAME_LENGTH = 64;
+
+}
