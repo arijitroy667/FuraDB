@@ -15,6 +15,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 # Main executable
 add_executable(furadb
     src/main.cpp
+    src/storage/disk_manager.cpp
 )
 
 # Include directories
