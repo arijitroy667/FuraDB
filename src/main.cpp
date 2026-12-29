@@ -1,9 +1,59 @@
 #include <iostream>
-#include <cstring>
+#include <iomanip>
+#include <string>
 
 #include "furadb/common/config.h"
 #include "furadb/storage/disk_manager.h"
 #include "furadb/buffer/buffer_pool_manager.h"
+
+#include "furadb/parser/lexer.h"
+#include "furadb/parser/parser.h"
+
+#include "furadb/catalog/catalog_manager.h"
+#include "furadb/execution/execution_engine.h"
+
+namespace {
+
+void PrintResult(
+    const furadb::ExecutionResult& result
+) {
+
+    if (!result.success) {
+
+        std::cout << "ERROR: "
+                  << result.message << '\n';
+
+        return;
+    }
+
+    if (!result.columns.empty()) {
+
+        for (const auto& column : result.columns) {
+            std::cout << std::setw(16) << column;
+        }
+
+        std::cout << '\n';
+
+        for (const auto& row : result.rows) {
+
+            for (const auto& value : row) {
+
+                std::visit(
+                    [](const auto& item) {
+                        std::cout << std::setw(16) << item;
+                    },
+                    value
+                );
+            }
+
+            std::cout << '\n';
+        }
+    }
+
+    std::cout << result.message << "\n\n";
+}
+
+}
 
 int main() {
 
@@ -16,76 +66,69 @@ int main() {
         );
 
         furadb::BufferPoolManager buffer_pool(
-            3,
+            config.buffer_pool_size,
             &disk_manager
         );
 
-        std::cout << "FuraDB Engine Started\n\n";
-
-        // Allocate a new page.
-
-        furadb::PageId page_id;
-
-        furadb::Page* page =
-            buffer_pool.NewPage(&page_id);
-
-        if (page == nullptr) {
-            throw std::runtime_error(
-                "Failed to allocate buffer frame"
-            );
-        }
-
-        std::cout << "Allocated Page: "
-                  << page_id << '\n';
-
-        // Write data into the page.
-
-        const char* message = "Hello from FuraDB!";
-
-        std::memcpy(
-            page->GetData(),
-            message,
-            std::strlen(message) + 1
+        furadb::CatalogManager catalog(
+            &buffer_pool
         );
 
-        // Release page and mark dirty.
+        furadb::ExecutionEngine engine(
+            &catalog
+        );
 
-        buffer_pool.UnpinPage(page_id, true);
+        std::cout << "FuraDB SQL Engine Started\n";
+        std::cout << "Type EXIT to quit.\n\n";
 
-        std::cout << "Page modified successfully.\n";
+        std::string query;
 
-        // Flush the page.
+        while (true) {
 
-        buffer_pool.FlushPage(page_id);
+            std::cout << "furadb> ";
 
-        std::cout << "Page flushed to disk.\n";
+            if (!std::getline(std::cin, query)) {
+                break;
+            }
 
-        // Fetch the page again.
+            if (query == "EXIT" || query == "exit") {
+                break;
+            }
 
-        furadb::Page* fetched_page =
-            buffer_pool.FetchPage(page_id);
+            try {
 
-        if (fetched_page == nullptr) {
-            throw std::runtime_error(
-                "Failed to fetch page"
-            );
+                furadb::Lexer lexer(query);
+
+                furadb::Parser parser(
+                    lexer.Tokenize()
+                );
+
+                auto statement = parser.Parse();
+
+                auto result = engine.Execute(
+                    statement.get()
+                );
+
+                PrintResult(result);
+
+            }
+            catch (const std::exception& e) {
+
+                std::cout << "SQL Error: "
+                          << e.what() << "\n\n";
+            }
         }
-
-        std::cout << "Data retrieved: "
-                  << fetched_page->GetData() << '\n';
-
-        buffer_pool.UnpinPage(page_id, false);
 
         buffer_pool.FlushAllPages();
 
         disk_manager.Sync();
 
-        std::cout << "\nFuraDB completed successfully.\n";
+        std::cout << "FuraDB shutdown complete.\n";
 
     }
     catch (const std::exception& e) {
 
-        std::cerr << "Error: "
+        std::cerr << "Fatal Error: "
                   << e.what() << '\n';
 
         return 1;

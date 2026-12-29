@@ -26,6 +26,13 @@ add_executable(furadb
 
     src/index/b_plus_tree.cpp
 
+    src/parser/token.cpp
+    src/parser/lexer.cpp
+    src/parser/parser.cpp
+
+    src/catalog/catalog_manager.cpp
+    src/execution/execution_engine.cpp
+
 )
 
 target_include_directories(furadb

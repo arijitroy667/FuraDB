@@ -1,8 +1,10 @@
 #pragma once
 
-#include <string>
-#include <vector>
 #include <cstdint>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace furadb {
 
@@ -18,9 +20,9 @@ struct Column {
 
     std::string name;
 
-    TypeId type;
+    TypeId type{TypeId::INT32};
 
-    uint32_t length = 0;
+    uint32_t length{0};
 
 };
 
@@ -30,6 +32,12 @@ public:
 
     explicit Schema(std::vector<Column> columns)
         : columns_(std::move(columns)) {
+
+        if (columns_.empty()) {
+            throw std::invalid_argument(
+                "Schema must contain at least one column"
+            );
+        }
     }
 
     const std::vector<Column>& GetColumns() const {
@@ -38,6 +46,18 @@ public:
 
     std::size_t GetColumnCount() const {
         return columns_.size();
+    }
+
+    int GetColumnIndex(const std::string& name) const {
+
+        for (std::size_t i = 0; i < columns_.size(); ++i) {
+
+            if (columns_[i].name == name) {
+                return static_cast<int>(i);
+            }
+        }
+
+        return -1;
     }
 
 private:

@@ -4,9 +4,7 @@
 
 namespace furadb {
 
-TableHeap::TableHeap(
-    BufferPoolManager* buffer_pool
-)
+TableHeap::TableHeap(BufferPoolManager* buffer_pool)
     : buffer_pool_(buffer_pool),
       first_page_id_(0) {
 
@@ -24,6 +22,8 @@ TableHeap::TableHeap(
         );
     }
 
+    page_ids_.push_back(first_page_id_);
+
     SlottedPage slotted_page(page->GetData());
 
     buffer_pool_->UnpinPage(first_page_id_, true);
@@ -33,71 +33,55 @@ RID TableHeap::InsertRecord(
     const std::vector<char>& record
 ) {
 
-    PageId current_page_id = first_page_id_;
+    for (PageId page_id : page_ids_) {
 
-    while (true) {
-
-        Page* page = buffer_pool_->FetchPage(
-            current_page_id
-        );
+        Page* page = buffer_pool_->FetchPage(page_id);
 
         if (page == nullptr) {
             throw std::runtime_error(
-                "Failed to fetch page"
+                "Failed to fetch table page"
             );
         }
 
         SlottedPage slotted_page(page->GetData());
 
-        auto slot_num = slotted_page.InsertRecord(record);
+        auto slot = slotted_page.InsertRecord(record);
 
         buffer_pool_->UnpinPage(
-            current_page_id,
-            slot_num.has_value()
+            page_id,
+            slot.has_value()
         );
 
-        if (slot_num.has_value()) {
-
-            return RID{
-                current_page_id,
-                *slot_num
-            };
+        if (slot.has_value()) {
+            return RID{page_id, *slot};
         }
-
-        // No room in the current page.
-        // For this first version, allocate another page.
-
-        PageId new_page_id;
-
-        Page* new_page = buffer_pool_->NewPage(
-            &new_page_id
-        );
-
-        if (new_page == nullptr) {
-            throw std::runtime_error(
-                "Unable to allocate new table page"
-            );
-        }
-
-        SlottedPage new_slotted_page(
-            new_page->GetData()
-        );
-
-        auto new_slot = new_slotted_page.InsertRecord(record);
-
-        buffer_pool_->UnpinPage(new_page_id, true);
-
-        if (!new_slot.has_value()) {
-            throw std::runtime_error(
-                "Record is too large for an empty page"
-            );
-        }
-
-        return RID{
-            new_page_id,
-            *new_slot
-        };
     }
+
+    PageId new_page_id;
+
+    Page* new_page = buffer_pool_->NewPage(&new_page_id);
+
+    if (new_page == nullptr) {
+        throw std::runtime_error(
+            "Unable to allocate new table page"
+        );
+    }
+
+    SlottedPage slotted_page(new_page->GetData());
+
+    auto slot = slotted_page.InsertRecord(record);
+
+    buffer_pool_->UnpinPage(new_page_id, true);
+
+    if (!slot.has_value()) {
+        throw std::runtime_error(
+            "Record is too large for an empty page"
+        );
+    }
+
+    page_ids_.push_back(new_page_id);
+
+    return RID{new_page_id, *slot};
 }
 
 bool TableHeap::GetRecord(
@@ -143,6 +127,44 @@ bool TableHeap::DeleteRecord(const RID& rid) {
     );
 
     return success;
+}
+
+std::vector<std::pair<RID, std::vector<char>>>
+TableHeap::GetAllRecords() {
+
+    std::vector<std::pair<RID, std::vector<char>>> records;
+
+    for (PageId page_id : page_ids_) {
+
+        Page* page = buffer_pool_->FetchPage(page_id);
+
+        if (page == nullptr) {
+            throw std::runtime_error(
+                "Failed to fetch page during table scan"
+            );
+        }
+
+        SlottedPage slotted_page(page->GetData());
+
+        uint16_t slot_count = slotted_page.GetSlotCount();
+
+        for (uint16_t slot = 0; slot < slot_count; ++slot) {
+
+            std::vector<char> record;
+
+            if (slotted_page.GetRecord(slot, record)) {
+
+                records.push_back({
+                    RID{page_id, slot},
+                    std::move(record)
+                });
+            }
+        }
+
+        buffer_pool_->UnpinPage(page_id, false);
+    }
+
+    return records;
 }
 
 }
