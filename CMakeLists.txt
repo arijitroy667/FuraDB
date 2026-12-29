@@ -37,6 +37,8 @@ add_executable(furadb
 
     src/transaction/transaction_manager.cpp
 
+    src/concurrency/lock_manager.cpp
+
 )
 
 target_include_directories(furadb

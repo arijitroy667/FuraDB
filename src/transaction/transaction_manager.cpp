@@ -1,14 +1,17 @@
 #include "furadb/transaction/transaction_manager.h"
 
 #include <stdexcept>
-#include <utility>
+
+#include "furadb/concurrency/lock_manager.h"
 
 namespace furadb {
 
 TransactionManager::TransactionManager(
-    LogManager* log_manager
+    LogManager* log_manager,
+    LockManager* lock_manager
 )
-    : log_manager_(log_manager) {
+    : log_manager_(log_manager),
+      lock_manager_(lock_manager) {
 
     if (log_manager_ == nullptr) {
         throw std::invalid_argument(
@@ -23,28 +26,22 @@ TransactionManager::BeginTransaction() {
 
     std::lock_guard<std::mutex> lock(mutex_);
 
-    const TransactionId transaction_id =
+    TransactionId transaction_id =
         next_transaction_id_++;
 
     LogRecord record;
 
+    record.transaction_id = transaction_id;
     record.type = LogRecordType::BEGIN;
 
-    record.transaction_id = transaction_id;
-
-    const LSN begin_lsn = log_manager_->Append(
-        std::move(record)
-    );
+    LSN begin_lsn = log_manager_->Append(record);
 
     auto transaction = std::make_shared<Transaction>(
         transaction_id,
         begin_lsn
     );
 
-    transactions_.emplace(
-        transaction_id,
-        transaction
-    );
+    transactions_[transaction_id] = transaction;
 
     return transaction;
 }
@@ -59,45 +56,39 @@ LSN TransactionManager::AppendOperation(
 
     std::lock_guard<std::mutex> lock(mutex_);
 
-    auto iterator = transactions_.find(transaction_id);
+    auto it = transactions_.find(transaction_id);
 
-    if (iterator == transactions_.end()) {
+    if (it == transactions_.end()) {
         throw std::runtime_error(
             "Transaction does not exist"
         );
     }
 
-    auto& transaction = iterator->second;
+    auto& transaction = it->second;
 
-    if (transaction->state_ != TransactionState::ACTIVE) {
+    if (transaction->GetState() != TransactionState::ACTIVE) {
         throw std::runtime_error(
             "Cannot append operations to an inactive transaction"
         );
     }
 
-    if (
-        type != LogRecordType::INSERT &&
+    if (type != LogRecordType::INSERT &&
         type != LogRecordType::UPDATE &&
-        type != LogRecordType::DELETE
-    ) {
+        type != LogRecordType::DELETE) {
+
         throw std::invalid_argument(
-            "AppendOperation only accepts INSERT, UPDATE or DELETE"
+            "Invalid transaction operation type"
         );
     }
 
     LogRecord record;
 
-    record.type = type;
-
     record.transaction_id = transaction_id;
-
     record.page_id = page_id;
-
+    record.type = type;
     record.payload = payload;
 
-    const LSN lsn = log_manager_->Append(
-        std::move(record)
-    );
+    LSN lsn = log_manager_->Append(record);
 
     transaction->last_lsn_ = lsn;
 
@@ -111,35 +102,36 @@ bool TransactionManager::CommitTransaction(
 
     std::lock_guard<std::mutex> lock(mutex_);
 
-    auto iterator = transactions_.find(transaction_id);
+    auto it = transactions_.find(transaction_id);
 
-    if (iterator == transactions_.end()) {
+    if (it == transactions_.end()) {
         return false;
     }
 
-    auto& transaction = iterator->second;
+    auto& transaction = it->second;
 
-    if (transaction->state_ != TransactionState::ACTIVE) {
+    if (transaction->GetState() != TransactionState::ACTIVE) {
         return false;
     }
 
     LogRecord record;
 
+    record.transaction_id = transaction_id;
     record.type = LogRecordType::COMMIT;
 
-    record.transaction_id = transaction_id;
-
-    const LSN commit_lsn = log_manager_->Append(
-        std::move(record)
-    );
+    LSN commit_lsn = log_manager_->Append(record);
 
     transaction->last_lsn_ = commit_lsn;
 
-    // The COMMIT record must become durable before
-    // the transaction is reported as committed.
+    // The commit must become durable before the transaction
+    // is marked committed and its locks are released.
     log_manager_->FlushUpTo(commit_lsn);
 
     transaction->state_ = TransactionState::COMMITTED;
+
+    if (lock_manager_ != nullptr) {
+        lock_manager_->UnlockAll(transaction_id);
+    }
 
     return true;
 }
@@ -151,34 +143,34 @@ bool TransactionManager::AbortTransaction(
 
     std::lock_guard<std::mutex> lock(mutex_);
 
-    auto iterator = transactions_.find(transaction_id);
+    auto it = transactions_.find(transaction_id);
 
-    if (iterator == transactions_.end()) {
+    if (it == transactions_.end()) {
         return false;
     }
 
-    auto& transaction = iterator->second;
+    auto& transaction = it->second;
 
-    if (transaction->state_ != TransactionState::ACTIVE) {
+    if (transaction->GetState() != TransactionState::ACTIVE) {
         return false;
     }
 
     LogRecord record;
 
+    record.transaction_id = transaction_id;
     record.type = LogRecordType::ABORT;
 
-    record.transaction_id = transaction_id;
-
-    const LSN abort_lsn = log_manager_->Append(
-        std::move(record)
-    );
+    LSN abort_lsn = log_manager_->Append(record);
 
     transaction->last_lsn_ = abort_lsn;
 
-    // Persist the abort decision.
     log_manager_->FlushUpTo(abort_lsn);
 
     transaction->state_ = TransactionState::ABORTED;
+
+    if (lock_manager_ != nullptr) {
+        lock_manager_->UnlockAll(transaction_id);
+    }
 
     return true;
 }
@@ -191,13 +183,13 @@ TransactionManager::GetTransaction(
 
     std::lock_guard<std::mutex> lock(mutex_);
 
-    auto iterator = transactions_.find(transaction_id);
+    auto it = transactions_.find(transaction_id);
 
-    if (iterator == transactions_.end()) {
+    if (it == transactions_.end()) {
         return nullptr;
     }
 
-    return iterator->second;
+    return it->second;
 }
 
 
@@ -212,11 +204,10 @@ TransactionManager::GetAllTransactions() const {
 
     for (const auto& [id, transaction] : transactions_) {
         (void)id;
-
         result.push_back(transaction);
     }
 
     return result;
 }
 
-} // namespace furadb
+} // namespace furadb   

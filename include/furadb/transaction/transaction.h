@@ -1,7 +1,6 @@
 #pragma once
 
-#include <cstdint>
-
+#include <atomic>
 #include "furadb/common/types.h"
 
 namespace furadb {
@@ -15,14 +14,12 @@ enum class TransactionState {
 class Transaction {
 public:
 
-    Transaction(
-        TransactionId transaction_id,
-        LSN begin_lsn
-    )
+    Transaction(TransactionId transaction_id, LSN begin_lsn)
         : transaction_id_(transaction_id),
           begin_lsn_(begin_lsn),
           last_lsn_(begin_lsn),
-          state_(TransactionState::ACTIVE) {}
+          state_(TransactionState::ACTIVE) {
+    }
 
     TransactionId GetTransactionId() const {
         return transaction_id_;
@@ -33,24 +30,24 @@ public:
     }
 
     LSN GetLastLSN() const {
-        return last_lsn_;
+        return last_lsn_.load();
     }
 
     TransactionState GetState() const {
-        return state_;
+        return state_.load();
     }
 
 private:
 
     friend class TransactionManager;
 
-    TransactionId transaction_id_;
+    const TransactionId transaction_id_;
 
-    LSN begin_lsn_;
+    const LSN begin_lsn_;
 
-    LSN last_lsn_;
+    std::atomic<LSN> last_lsn_;
 
-    TransactionState state_;
+    std::atomic<TransactionState> state_;
 };
 
 } // namespace furadb

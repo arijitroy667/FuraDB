@@ -3,6 +3,7 @@ add_executable(
     transaction_manager_test.cpp
     ${PROJECT_SOURCE_DIR}/src/transaction/transaction_manager.cpp
     ${PROJECT_SOURCE_DIR}/src/recovery/log_manager.cpp
+    ${PROJECT_SOURCE_DIR}/src/concurrency/lock_manager.cpp
 )
 
 target_include_directories(

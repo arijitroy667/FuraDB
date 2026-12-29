@@ -11,10 +11,15 @@
 
 namespace furadb {
 
+class LockManager;
+
 class TransactionManager {
 public:
 
-    explicit TransactionManager(LogManager* log_manager);
+    explicit TransactionManager(
+        LogManager* log_manager,
+        LockManager* lock_manager = nullptr
+    );
 
     TransactionManager(const TransactionManager&) = delete;
 
@@ -22,10 +27,8 @@ public:
         const TransactionManager&
     ) = delete;
 
-    // Start a new transaction.
     std::shared_ptr<Transaction> BeginTransaction();
 
-    // Append an operation belonging to a transaction.
     LSN AppendOperation(
         TransactionId transaction_id,
         LogRecordType type,
@@ -33,28 +36,22 @@ public:
         const std::vector<char>& payload
     );
 
-    // Commit a transaction.
-    bool CommitTransaction(
-        TransactionId transaction_id
-    );
+    bool CommitTransaction(TransactionId transaction_id);
 
-    // Abort a transaction.
-    bool AbortTransaction(
-        TransactionId transaction_id
-    );
+    bool AbortTransaction(TransactionId transaction_id);
 
-    // Retrieve a transaction.
     std::shared_ptr<Transaction> GetTransaction(
         TransactionId transaction_id
     ) const;
 
-    // Get all currently tracked transactions.
     std::vector<std::shared_ptr<Transaction>>
     GetAllTransactions() const;
 
 private:
 
     LogManager* log_manager_;
+
+    LockManager* lock_manager_;
 
     mutable std::mutex mutex_;
 
@@ -64,7 +61,6 @@ private:
         TransactionId,
         std::shared_ptr<Transaction>
     > transactions_;
-
 };
 
 } // namespace furadb
