@@ -21,6 +21,11 @@ add_executable(furadb
     src/buffer/lru_replacer.cpp
     src/buffer/buffer_pool_manager.cpp
 
+    src/storage/slotted_page.cpp
+    src/storage/table_heap.cpp
+
+    src/index/b_plus_tree.cpp
+
 )
 
 target_include_directories(furadb
