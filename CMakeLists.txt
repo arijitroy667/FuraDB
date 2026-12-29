@@ -33,6 +33,8 @@ add_executable(furadb
     src/catalog/catalog_manager.cpp
     src/execution/execution_engine.cpp
 
+    src/recovery/log_manager.cpp
+
 )
 
 target_include_directories(furadb
