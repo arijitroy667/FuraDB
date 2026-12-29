@@ -5,3 +5,5 @@ target_include_directories(FuraDBBasicTest PRIVATE
 
 add_test(NAME FuraDBBasicTest COMMAND FuraDBBasicTest)
 add_subdirectory(parser)
+add_subdirectory(recovery)
+add_subdirectory(transaction)

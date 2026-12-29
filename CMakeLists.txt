@@ -35,6 +35,8 @@ add_executable(furadb
 
     src/recovery/log_manager.cpp
 
+    src/transaction/transaction_manager.cpp
+
 )
 
 target_include_directories(furadb
