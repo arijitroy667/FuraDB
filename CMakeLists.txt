@@ -39,6 +39,8 @@ add_executable(furadb
 
     src/concurrency/lock_manager.cpp
 
+    src/concurrency/mvcc_manager.cpp
+
 )
 
 target_include_directories(furadb
