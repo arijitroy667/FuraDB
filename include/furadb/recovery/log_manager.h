@@ -32,8 +32,16 @@ public:
     // Read all valid log records.
     std::vector<LogRecord> ReadAll();
 
+    // Read records beginning at an exact record-boundary LSN.
+    std::vector<LogRecord> ReadFrom(LSN start_lsn);
+
+    // Return the byte offset at which the next record will be appended.
+    LSN GetNextLSN() const;
+
     // Return the latest durable LSN.
     LSN GetDurableLSN() const;
+
+    bool HasDurableRecords() const;
 
     // Return the latest appended LSN.
     LSN GetLastLSN() const;
@@ -51,6 +59,7 @@ private:
     LSN durable_lsn_{0};
 
     bool has_records_{false};
+    bool has_durable_records_{false};
 
     void WriteAll(
         const char* data,

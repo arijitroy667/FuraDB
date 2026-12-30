@@ -8,3 +8,6 @@ add_subdirectory(parser)
 add_subdirectory(recovery)
 add_subdirectory(transaction)
 add_subdirectory(concurrency)
+add_subdirectory(optimizer)
+
+add_subdirectory(replication)

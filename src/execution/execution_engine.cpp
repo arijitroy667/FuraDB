@@ -1,4 +1,5 @@
 #include "furadb/execution/execution_engine.h"
+#include "furadb/optimizer/query_plan.h"
 
 #include <cstring>
 #include <stdexcept>
@@ -514,89 +515,41 @@ ExecutionResult ExecutionEngine::ExecuteInsert(
 ExecutionResult ExecutionEngine::ExecuteSelect(
     SelectStatement* statement
 ) {
-
-    TableInfo* table = catalog_->GetTable(
-        statement->table_name
-    );
-
+    TableInfo* table = catalog_->GetTable(statement->table_name);
     if (table == nullptr) {
-        return ExecutionResult::Error(
-            "Table does not exist: " + statement->table_name
-        );
+        return ExecutionResult::Error("Table does not exist: " + statement->table_name);
     }
 
-    const auto& schema = table->schema;
-
-    std::vector<std::size_t> projection;
+    QueryOptimizer optimizer;
+    SelectPlan plan = optimizer.OptimizeSelect(*statement, table->schema);
 
     ExecutionResult result = ExecutionResult::Success();
+    result.columns = plan.output_columns;
 
-    if (statement->select_all) {
-
-        for (std::size_t i = 0;
-             i < schema.GetColumnCount(); ++i) {
-
-            projection.push_back(i);
-
-            result.columns.push_back(
-                schema.GetColumns()[i].name
-            );
-        }
-    }
-    else {
-
-        for (const auto& name : statement->columns) {
-
-            int index = schema.GetColumnIndex(name);
-
-            if (index < 0) {
-                return ExecutionResult::Error(
-                    "Unknown column: " + name
-                );
-            }
-
-            projection.push_back(
-                static_cast<std::size_t>(index)
-            );
-
-            result.columns.push_back(name);
-        }
+    // Constant folding can prove a WHERE clause false without touching table pages.
+    if (plan.predicate_is_constant && !plan.constant_predicate_value) {
+        result.message = "0 row(s) returned";
+        return result;
     }
 
-    auto records = table->heap->GetAllRecords();
-
+    const auto records = table->heap->GetAllRecords();
     for (const auto& [rid, bytes] : records) {
-
         (void)rid;
-
         Row row = Deserialize(bytes);
-
-        if (row.size() != schema.GetColumnCount()) {
-            throw std::runtime_error(
-                "Record does not match table schema"
-            );
+        if (row.size() != table->schema.GetColumnCount()) {
+            throw std::runtime_error("Record does not match table schema");
         }
-
-        if (!EvaluateCondition(
-            statement->where.get(),
-            schema,
-            row
-        )) {
-            continue;
-        }
+        if (!plan.predicate(row)) continue;
 
         Row output;
-
-        for (std::size_t index : projection) {
+        output.reserve(plan.projection.size());
+        for (const std::size_t index : plan.projection) {
             output.push_back(row[index]);
         }
-
         result.rows.push_back(std::move(output));
     }
 
-    result.message =
-        std::to_string(result.rows.size()) + " row(s) returned";
-
+    result.message = std::to_string(result.rows.size()) + " row(s) returned";
     return result;
 }
 

@@ -31,11 +31,14 @@ add_executable(furadb
     src/parser/parser.cpp
 
     src/catalog/catalog_manager.cpp
+    src/optimizer/query_optimizer.cpp
     src/execution/execution_engine.cpp
 
     src/recovery/log_manager.cpp
     src/recovery/recovery_manager.cpp
     src/recovery/checkpoint_manager.cpp
+
+    src/replication/replication_manager.cpp
 
     src/transaction/transaction_manager.cpp
 

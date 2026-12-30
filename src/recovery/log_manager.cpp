@@ -358,6 +358,7 @@ void LogManager::FlushLocked() {
 
     if (has_records_) {
         durable_lsn_ = last_lsn_;
+        has_durable_records_ = true;
     }
 }
 
@@ -394,6 +395,12 @@ LSN LogManager::GetDurableLSN() const {
     std::lock_guard<std::mutex> lock(mutex_);
 
     return durable_lsn_;
+}
+
+
+bool LogManager::HasDurableRecords() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return has_durable_records_;
 }
 
 
@@ -478,6 +485,65 @@ std::vector<LogRecord> LogManager::ReadAll() {
     }
 
     return records;
+}
+
+
+std::vector<LogRecord> LogManager::ReadFrom(LSN start_lsn) {
+
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    struct stat file_stat {};
+    if (::fstat(fd_, &file_stat) != 0) {
+        throw std::runtime_error("Failed to inspect WAL file");
+    }
+
+    const uint64_t file_size = static_cast<uint64_t>(file_stat.st_size);
+    if (start_lsn > file_size) {
+        throw std::runtime_error("Requested WAL position is beyond end of file");
+    }
+
+    std::vector<LogRecord> records;
+    uint64_t offset = 0;
+    bool found_boundary = (start_lsn == 0);
+
+    while (offset < file_size) {
+        if (file_size - offset < HEADER_SIZE) {
+            throw std::runtime_error("Incomplete WAL header at end of file");
+        }
+
+        std::array<char, HEADER_SIZE> header{};
+        ReadBytes(header.data(), header.size(), offset);
+        if (Get32(header.data(), 0) != LOG_MAGIC) {
+            throw std::runtime_error("Invalid WAL record at offset " + std::to_string(offset));
+        }
+
+        const uint32_t total_size = Get32(header.data(), 8);
+        if (total_size < HEADER_SIZE || total_size > MAX_RECORD_SIZE ||
+            total_size > file_size - offset) {
+            throw std::runtime_error("Invalid or incomplete WAL record");
+        }
+
+        std::vector<char> bytes(total_size);
+        ReadBytes(bytes.data(), bytes.size(), offset);
+        LogRecord record = Deserialize(bytes);
+        if (record.lsn != offset) {
+            throw std::runtime_error("Invalid WAL LSN sequence");
+        }
+
+        if (offset == start_lsn) found_boundary = true;
+        if (offset >= start_lsn) records.push_back(std::move(record));
+        offset += total_size;
+    }
+
+    if (!found_boundary && start_lsn != file_size) {
+        throw std::runtime_error("Requested LSN is not a WAL record boundary");
+    }
+    return records;
+}
+
+LSN LogManager::GetNextLSN() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return next_lsn_;
 }
 
 } // namespace furadb
