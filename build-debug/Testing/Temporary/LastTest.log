@@ -1,0 +1,130 @@
+Start testing: Dec 30 09:40 IST
+----------------------------------------------------------
+1/8 Testing: FuraDBBasicTest
+1/8 Test: FuraDBBasicTest
+Command: "/mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/FuraDBBasicTest"
+Directory: /mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests
+"FuraDBBasicTest" start time: Dec 30 09:40 IST
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"FuraDBBasicTest" end time: Dec 30 09:40 IST
+"FuraDBBasicTest" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/8 Testing: parser_test
+2/8 Test: parser_test
+Command: "/mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/parser/parser_test"
+Directory: /mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/parser
+"parser_test" start time: Dec 30 09:40 IST
+Output:
+----------------------------------------------------------
+All FuraDB parser tests passed.
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"parser_test" end time: Dec 30 09:40 IST
+"parser_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/8 Testing: log_manager_test
+3/8 Test: log_manager_test
+Command: "/mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/recovery/log_manager_test"
+Directory: /mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/recovery
+"log_manager_test" start time: Dec 30 09:40 IST
+Output:
+----------------------------------------------------------
+All WAL tests passed!
+<end of output>
+Test time =   0.10 sec
+----------------------------------------------------------
+Test Passed.
+"log_manager_test" end time: Dec 30 09:40 IST
+"log_manager_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/8 Testing: recovery_test
+4/8 Test: recovery_test
+Command: "/mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/recovery/recovery_test"
+Directory: /mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/recovery
+"recovery_test" start time: Dec 30 09:40 IST
+Output:
+----------------------------------------------------------
+All recovery tests passed!
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"recovery_test" end time: Dec 30 09:40 IST
+"recovery_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/8 Testing: transaction_manager_test
+5/8 Test: transaction_manager_test
+Command: "/mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/transaction/transaction_manager_test"
+Directory: /mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/transaction
+"transaction_manager_test" start time: Dec 30 09:40 IST
+Output:
+----------------------------------------------------------
+All TransactionManager tests passed!
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"transaction_manager_test" end time: Dec 30 09:40 IST
+"transaction_manager_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/8 Testing: mvcc_test
+6/8 Test: mvcc_test
+Command: "/mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/concurrency/mvcc_test"
+Directory: /mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/concurrency
+"mvcc_test" start time: Dec 30 09:40 IST
+Output:
+----------------------------------------------------------
+All MVCC tests passed!
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"mvcc_test" end time: Dec 30 09:40 IST
+"mvcc_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/8 Testing: optimizer_test
+7/8 Test: optimizer_test
+Command: "/mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/optimizer/optimizer_test"
+Directory: /mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/optimizer
+"optimizer_test" start time: Dec 30 09:40 IST
+Output:
+----------------------------------------------------------
+Optimizer tests passed
+<end of output>
+Test time =   0.03 sec
+----------------------------------------------------------
+Test Passed.
+"optimizer_test" end time: Dec 30 09:40 IST
+"optimizer_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/8 Testing: replication_test
+8/8 Test: replication_test
+Command: "/mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/replication/replication_test"
+Directory: /mnt/c/Users/ariji/Desktop/github/FuraDB/build-debug/tests/replication
+"replication_test" start time: Dec 30 09:40 IST
+Output:
+----------------------------------------------------------
+Replication tests passed
+<end of output>
+Test time =   0.02 sec
+----------------------------------------------------------
+Test Passed.
+"replication_test" end time: Dec 30 09:40 IST
+"replication_test" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Dec 30 09:40 IST

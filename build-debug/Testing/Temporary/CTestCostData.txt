@@ -1,0 +1,9 @@
+FuraDBBasicTest 1 0.0398691
+parser_test 1 0.00664813
+log_manager_test 1 0.0988209
+recovery_test 1 0.0495567
+transaction_manager_test 1 0.0113278
+mvcc_test 1 0.00602943
+optimizer_test 1 0.0255642
+replication_test 1 0.0187569
+---

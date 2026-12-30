@@ -68,3 +68,13 @@ if(BUILD_TESTING)
     enable_testing()
     add_subdirectory(tests)
 endif()
+
+option(FURADB_BUILD_BENCHMARKS "Build FuraDB microbenchmarks" OFF)
+if(FURADB_BUILD_BENCHMARKS)
+    add_executable(furadb_benchmark benchmarks/furadb_benchmark.cpp
+        src/storage/disk_manager.cpp
+        src/recovery/log_manager.cpp
+    )
+    target_include_directories(furadb_benchmark PRIVATE ${PROJECT_SOURCE_DIR}/include)
+    target_compile_options(furadb_benchmark PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
