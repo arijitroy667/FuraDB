@@ -34,6 +34,8 @@ add_executable(furadb
     src/execution/execution_engine.cpp
 
     src/recovery/log_manager.cpp
+    src/recovery/recovery_manager.cpp
+    src/recovery/checkpoint_manager.cpp
 
     src/transaction/transaction_manager.cpp
 

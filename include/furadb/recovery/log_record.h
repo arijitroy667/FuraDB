@@ -14,7 +14,10 @@ enum class LogRecordType : uint16_t {
     DELETE = 4,
     COMMIT = 5,
     ABORT = 6,
-    CHECKPOINT = 7
+    CHECKPOINT = 7,
+    PAGE_UPDATE = 8,
+    COMPENSATION = 9,
+    END = 10
 };
 
 struct LogRecord {
